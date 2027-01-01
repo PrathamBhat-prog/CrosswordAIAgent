@@ -10,6 +10,8 @@ A small, reproducible Python project for the dubdub crossword assignment. It ext
 
 No third-party Python packages are needed. The assignment checker is included in the starter files under `tools/check_puzzle.py`.
 
+The optional local viewer uses FastAPI and Uvicorn. Install `requirements.txt`, then start it with `python -m uvicorn viewer:app --reload`; open `http://127.0.0.1:8000` to inspect puzzle JSON files in `artifacts/` and `tests/fixtures/`.
+
 ## Start
 
 ```powershell

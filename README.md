@@ -12,6 +12,8 @@ No third-party Python packages are needed. The assignment checker is included in
 
 The optional local viewer uses FastAPI and Uvicorn. Install `requirements.txt`, then start it with `python -m uvicorn viewer:app --reload`; open `http://127.0.0.1:8000` to inspect puzzle JSON files in `artifacts/` and `tests/fixtures/`.
 
+For a public static viewer, configure GitHub Pages to deploy the `main` branch from `/docs`. The Pages version loads `docs/sample_puzzle.json` directly and does not require FastAPI.
+
 ## Start
 
 ```powershell

@@ -1,13 +1,6 @@
 {
   "version": 1,
-  "puzzles": [
-    {
-      "id": "sample",
-      "label": "Sample puzzle \u00b7 illustrative fixture",
-      "kind": "sample",
-      "path": "sample_puzzle.json"
-    }
-  ],
+  "puzzles": [],
   "improvement_log": null,
   "baseline_results": null,
   "profile": null

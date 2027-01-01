@@ -157,7 +157,7 @@ def run_baseline(args) -> int:
             scores = {play["persona"]: play["words_solved"] for play in puzzle["plays"]}
             rows.append({"date": day, "creator": label, "puzzle_id": puzzle_id,
                          "scores": scores, "loss": calibration_loss(scores),
-                         "failed_attempts": {play["persona"]: play["unattempted_words"] for play in puzzle["plays"]}})
+                         "unattempted_words": {play["persona"]: play["unattempted_words"] for play in puzzle["plays"]}})
     learned_losses = [row["loss"] for row in rows if row["creator"] == "learned"]
     frozen_losses = [row["loss"] for row in rows if row["creator"] == "frozen"]
     results = {"version": 1, "dates": args.dates, "conditions": {

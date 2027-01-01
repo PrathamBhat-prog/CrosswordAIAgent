@@ -101,6 +101,9 @@ def run(args) -> int:
             if errors:
                 raise ValueError("Internal play validation failed after supplied checker: " + "; ".join(errors))
             profile, entry = learn(profile, puzzle)
+            profile.setdefault("training_dates", [])
+            if day not in profile["training_dates"]:
+                profile["training_dates"].append(day)
             entry["round"] = index
             log.append(entry)
             atomic_json(profile_path, profile)
@@ -133,6 +136,9 @@ def run_baseline(args) -> int:
     if missing:
         raise SystemExit(f"No input news for held-out date(s): {', '.join(missing)}")
     learned = load_json(Path(args.learned_profile), default_profile())
+    overlap = sorted(set(args.dates) & set(learned.get("training_dates", [])))
+    if overlap:
+        raise SystemExit(f"Held-out dates overlap learned-profile training dates: {', '.join(overlap)}")
     frozen = default_profile()
     candidate_dir = Path(args.candidate_dir)
     rows = []
@@ -201,4 +207,3 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-

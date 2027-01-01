@@ -89,6 +89,13 @@ def validate(puzzle: dict, require_plays: bool = False) -> list[str]:
                 errors.append(f"{who}: gave_up does not match attempts")
             if play.get("words_solved") != len(solved):
                 errors.append(f"{who}: words_solved should be {len(solved)}")
+            attempted = [attempt.get("word") for attempt in play.get("attempts", [])]
+            expected_unattempted = [word_id for word_id in by_id if word_id not in attempted]
+            actual_unattempted = play.get("unattempted_words", [])
+            if actual_unattempted != expected_unattempted:
+                errors.append(f"{who}: unattempted_words must preserve fixed word order")
+            if not play.get("gave_up") and actual_unattempted:
+                errors.append(f"{who}: unattempted words require abandonment")
     return errors
 
 

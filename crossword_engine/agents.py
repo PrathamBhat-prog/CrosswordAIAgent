@@ -23,14 +23,6 @@ def _normalized(value: str) -> str:
     return re.sub(r"[^a-z]", "", value.lower())
 
 
-def _fallback_clue(candidate: dict) -> str:
-    basis = str(candidate.get("clue_basis", "")).strip()
-    answer = _normalized(candidate.get("answer", ""))
-    if basis and answer not in _normalized(basis):
-        return basis
-    return f"A {candidate.get('topic', 'news')} development reported that day."
-
-
 def _write_clues(words: list[dict], mode: str) -> None:
     evidence = [{
         "id": word["id"], "answer": word["answer"], "topic": word["topic"],
@@ -55,8 +47,7 @@ def _write_clues(words: list[dict], mode: str) -> None:
             return
         except (ModelError, ValueError, TypeError) as exc:
             errors = [str(exc)]
-    for word in words:
-        word["clue"] = _fallback_clue(word)
+    raise ModelError("Could not generate safe clues after three attempts: " + "; ".join(errors))
 
 
 def create_puzzle(day: str, articles: list[dict], profile: dict, puzzle_id: str,
@@ -101,4 +92,3 @@ def create_puzzle(day: str, articles: list[dict], profile: dict, puzzle_id: str,
 
 def learn(profile: dict, puzzle: dict) -> tuple[dict, dict]:
     return update(profile, puzzle)
-

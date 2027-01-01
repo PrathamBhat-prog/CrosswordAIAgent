@@ -113,7 +113,9 @@ def _valid_layout(grid: list[list[str]], placements: list[Placement]) -> bool:
 def build_grid(candidates: list[dict], *, max_nodes: int = 100_000, candidate_limit: int = 36) -> dict:
     """Search a stable candidate ordering for eight compatible connected words."""
     pool = [c for c in candidates if 3 <= len(c.get("answer", "")) <= SIZE]
-    pool = sorted(pool, key=lambda c: (-len(c["answer"]), c["answer"], c.get("source_index", 0)))[:candidate_limit]
+    # Candidate order is the creator's learned ranking. Search remains
+    # deterministic because placement and candidate traversal are deterministic.
+    pool = pool[:candidate_limit]
     if len(pool) < 8:
         raise SearchFailure("fewer than eight candidates fit the 3-9 letter grid constraint")
 
@@ -178,4 +180,3 @@ def build_grid(candidates: list[dict], *, max_nodes: int = 100_000, candidate_li
         "nodes": nodes,
         "runs": numbered_runs(["".join(row) for row in final_grid]),
     }
-

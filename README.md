@@ -1,6 +1,6 @@
 # News Crossword Engine
 
-A small, reproducible Python project for the dubdub crossword assignment. It builds a 9x9 crossword from same-day news items, simulates three fixed reader personas, and updates a persistent creator profile after every training round.
+A small, reproducible Python project for the dubdub crossword assignment. It extracts a profile-independent news candidate pool, uses deterministic constrained search to build a 9x9 crossword, simulates three fixed reader personas, and updates a persistent creator profile after every training round.
 
 ## Requirements
 
@@ -29,6 +29,13 @@ The runner writes puzzles and a machine-authored improvement log to `artifacts/t
 python -m crossword_engine run --rounds 3 --news-dir data/final-news --output-dir artifacts/final --puzzle-prefix final
 ```
 
+The held-out learned-versus-frozen comparison is explicit and uses exactly three predeclared dates:
+
+```powershell
+python -m crossword_engine baseline --dates 2026-12-27 2026-12-28 2026-12-29 `
+  --news-dir data/final-news --learned-profile artifacts/training/profile.json
+```
+
 To carry the learned training profile into the final run, point `--profile` at the training profile:
 
 ```powershell
@@ -42,10 +49,11 @@ Each input date must have enough same-day news to support eight distinct answers
 ## Design
 
 - Candidate extraction runs from the normalized news bundle alone. The same candidate pool can be shared by learned and frozen creators for a fair comparison.
+- Grid geometry is deterministic backtracking over a bounded 30-50+ candidate pool; the LLM writes clues only after the eight-word layout is fixed.
 - A deterministic structural validator runs before player simulation; the supplied checker runs after plays and before the learning update.
-- The player receives a blank grid, clues, lengths, coordinates, legitimate crossing letters, and only the news access allowed for its persona. Final submission JSON still contains answers because the supplied schema requires them.
+- The player receives an allowlisted view: blank cells, clues, lengths, coordinates, legitimate letters from accepted crossing answers, and only the news access allowed for its persona. Final submission JSON still contains answers because the supplied schema requires them.
 - The player has no state between puzzles. The creator updates smoothed persona-topic success probabilities from attempted words only and keeps the player policy fixed.
-- Learning is deliberately inspectable: `profile.json` stores the current preferences, and `improvement_log.json` records observed scores and each update.
+- Learning is deliberately inspectable: `profile.json` stores versioned hyperparameters and current preferences, `run_state.json` enables atomic resume, and `improvement_log.json` records observed scores, target-interval loss, unattempted words, and each update.
 
 The player is a language-model simulation, not a human study. Its knowledge can exceed what a headline or persona should imply, and model randomness can affect scores. The log therefore reports observed scores without claiming human validity.
 
@@ -56,3 +64,5 @@ Run the supplied checker against generated puzzle files:
 ```powershell
 python tools/check_puzzle.py artifacts/training/*.json
 ```
+
+

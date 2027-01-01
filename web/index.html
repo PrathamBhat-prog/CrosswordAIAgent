@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>News Crossword Viewer</title>
+  <style>
+    :root { color-scheme: light; font: 16px/1.45 system-ui, sans-serif; color: #17212b; background: #f4f6f8; }
+    body { max-width: 1100px; margin: 0 auto; padding: 28px 18px 60px; }
+    header { display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; }
+    h1 { margin:0; font-size:1.7rem; } select { padding:10px 12px; min-width:260px; border:1px solid #bac4ce; border-radius:8px; background:white; }
+    #meta { color:#596674; margin:8px 0 22px; }
+    main { display:grid; grid-template-columns:minmax(280px, 460px) 1fr; gap:28px; align-items:start; }
+    #grid { display:grid; grid-template-columns:repeat(9,1fr); aspect-ratio:1; border:2px solid #14212d; background:#14212d; gap:1px; }
+    .cell { display:grid; place-items:center; background:white; font-weight:700; font-size:clamp(14px,3vw,24px); }
+    .cell.block { background:#17212b; } h2 { margin:0 0 12px; font-size:1.15rem; }
+    .word { padding:10px 12px; margin:8px 0; background:white; border:1px solid #e0e5e9; border-radius:8px; }
+    .word strong { color:#315d78; } .answer { color:#1f744c; font-weight:700; } .source { color:#65727f; font-size:.86rem; }
+    .section { margin-bottom:24px; } .status { color:#a33; }
+    @media(max-width:760px){ main{grid-template-columns:1fr} #grid{max-width:460px} }
+  </style>
+</head>
+<body>
+  <header><h1>News Crossword Viewer</h1><select id="puzzles" aria-label="Choose puzzle"></select></header>
+  <div id="meta">Loading puzzle files…</div>
+  <main><section><div id="grid" aria-label="Crossword grid"></div></section><section id="details"></section></main>
+  <script>
+    const selector=document.querySelector('#puzzles'), meta=document.querySelector('#meta'), grid=document.querySelector('#grid'), details=document.querySelector('#details');
+    function el(tag, text, className){const e=document.createElement(tag);e.textContent=text;if(className)e.className=className;return e}
+    async function loadList(){const r=await fetch('/api/puzzles');const files=await r.json();selector.replaceChildren();for(const f of files){const o=document.createElement('option');o.value=f.id;o.textContent=f.id;selector.append(o)}if(!files.length){meta.textContent='No puzzle JSON found under artifacts/ or tests/fixtures/.';return}await loadPuzzle()}
+    async function loadPuzzle(){const r=await fetch('/api/puzzle?id='+encodeURIComponent(selector.value));if(!r.ok){meta.textContent='Could not load puzzle.';return}const p=await r.json();meta.textContent=`${p.puzzle_id||selector.value} · news date ${p.news_date||'unknown'} · ${p.words?.length||0} words`;grid.replaceChildren();for(const row of p.grid||[])for(const c of row)grid.append(el('div',c==='#'?'':c,'cell'+(c==='#'?' block':'')));details.replaceChildren();const across=(p.words||[]).filter(w=>w.direction==='across'),down=(p.words||[]).filter(w=>w.direction==='down');for(const [title,words] of [['Across',across],['Down',down]]){const section=el('div','','section');section.append(el('h2',title));for(const w of words){const card=el('article','','word');card.append(el('strong',`${w.id} · ${w.length||w.answer.length} letters`),el('div',w.clue||''),el('div',`Answer: ${w.answer}`,'answer'),el('div',`${w.topic||''} · ${w.source?.title||''}`,'source'));section.append(card)}details.append(section)}if(p.plays?.length){const section=el('div','','section');section.append(el('h2','Player simulation'));for(const play of p.plays)section.append(el('div',`${play.persona}: ${play.words_solved}/8 solved${play.gave_up?' · abandoned':''}`,'word'));details.append(section)}}
+    selector.addEventListener('change',loadPuzzle);loadList().catch(e=>meta.textContent='Viewer API error: '+e.message);
+  </script>
+</body>
+</html>

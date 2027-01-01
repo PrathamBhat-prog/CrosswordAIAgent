@@ -8,7 +8,7 @@ from crossword_engine.player import audit_player_view, build_view
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SAMPLE = Path(r"C:\Users\GHOST PROTOCOL\Downloads\sample_puzzle.json")
+SAMPLE = ROOT / "tests" / "fixtures" / "sample_puzzle.json"
 
 
 class CoreTests(unittest.TestCase):
@@ -41,7 +41,13 @@ class CoreTests(unittest.TestCase):
         self.assertEqual(len(layout["runs"]), 8)
         self.assertEqual(len(layout["grid"]), 9)
 
+    def test_grid_search_preserves_learned_candidate_order(self):
+        candidates = [{"answer": word["answer"], "topic": word["topic"],
+                       "source": word["source"], "clue_basis": word["clue"]}
+                      for word in self.puzzle["words"]]
+        layout = build_grid(candidates, max_nodes=500_000)
+        self.assertEqual(layout["placements"][0].candidate["answer"], candidates[0]["answer"])
+
 
 if __name__ == "__main__":
     unittest.main()
-

@@ -17,29 +17,17 @@ $env:GROQ_API_KEY = "..."
 python -m crossword_engine run --rounds 5
 ```
 
-For controlled runs, pass one news JSON file per date. Each file is a JSON array of objects with `title`, `url`, `published_date`, `topic`, and `text` (or `summary`).
+For controlled runs, pass one news JSON file per date. Each file is a JSON array of objects with `title`, `url`, `published_date`, `topic`, and full article `text`. An optional `summary` may be retained as metadata; it does not replace article text for persona access.
 
 ```powershell
 python -m crossword_engine run --rounds 5 --news-dir data/news
 ```
 
-The runner writes puzzles and a machine-authored improvement log to `artifacts/training/`. A final unseen-news run can be made with:
-
-```powershell
-python -m crossword_engine run --rounds 3 --news-dir data/final-news --output-dir artifacts/final --puzzle-prefix final
-```
-
-The held-out learned-versus-frozen comparison is explicit and uses exactly three predeclared dates:
+The runner writes puzzles and a machine-authored improvement log to `artifacts/training/`. Use `baseline` for final held-out evaluation. It uses exactly three predeclared dates, freezes the learned profile, compares against a frozen default profile, and rejects training-date overlap:
 
 ```powershell
 python -m crossword_engine baseline --dates 2026-12-27 2026-12-28 2026-12-29 `
   --news-dir data/final-news --learned-profile artifacts/training/profile.json
-```
-
-To carry the learned training profile into the final run, point `--profile` at the training profile:
-
-```powershell
-python -m crossword_engine run --rounds 3 --news-dir data/final-news --output-dir artifacts/final --puzzle-prefix final --profile artifacts/training/profile.json
 ```
 
 For learned-versus-frozen comparisons, pass the same `--candidate-dir` to both runs. Candidate extraction is profile-independent and cached by news date so both creators see identical candidate pools.
@@ -64,5 +52,4 @@ Run the supplied checker against generated puzzle files:
 ```powershell
 python tools/check_puzzle.py artifacts/training/*.json
 ```
-
 

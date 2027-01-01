@@ -40,7 +40,7 @@ def build_view(puzzle: dict, persona: str, solved_ids: set[str]) -> dict:
             "id": word["id"], "direction": word["direction"], "row": word["row"], "col": word["col"],
             "length": len(word["answer"]), "clue": word["clue"], "topic": topic,
             "headline": source.get("title", ""),
-            "article_text": source.get("text", source.get("summary", "")) if topic in FULL_ARTICLE_TOPICS[persona] else "",
+            "article_text": source.get("text", "") if topic in FULL_ARTICLE_TOPICS[persona] else "",
         })
     view = {
         "grid": _render_grid(puzzle, solved_ids),
@@ -102,7 +102,6 @@ def play_puzzle(puzzle: dict) -> list[dict]:
                 solved.add(word["id"])
                 miss_streak = 0
             else:
-                guess = ""
                 miss_streak += 1
             attempts.append({"word": word["id"], "guess": guess})
         attempted_ids = {attempt["word"] for attempt in attempts}
@@ -111,4 +110,3 @@ def play_puzzle(puzzle: dict) -> list[dict]:
                       "words_solved": len(solved), "miss_streak": miss_streak,
                       "unattempted_words": unattempted})
     return plays
-

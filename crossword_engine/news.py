@@ -57,8 +57,8 @@ def fetch(days_back: int = 14) -> dict[str, list[dict]]:
             if cutoff <= parsed_day <= today:
                 grouped.setdefault(day, []).append({
                     "title": title, "url": link, "published_date": day,
-                    "topic": topic, "summary": summary[:4000], "text": summary[:4000],
+                    # RSS descriptions are snippets, not full article access.
+                    "topic": topic, "summary": summary[:4000],
                 })
     return grouped
-
 

@@ -26,7 +26,7 @@ def extract_candidates(day: str, articles: list[dict]) -> list[dict]:
         answer = str(item.get("answer", "")).strip().upper()
         topic = str(item.get("topic", "other"))
         source_index = item.get("source_index")
-        if not answer.isalpha() or len(answer) < 3 or answer in seen:
+        if not answer.isalpha() or not 3 <= len(answer) <= 9 or answer in seen:
             continue
         if topic not in {"sports", "entertainment", "current_affairs", "other"}:
             topic = "other"
@@ -50,6 +50,7 @@ def rank_candidates(candidates: list[dict], profile: dict) -> list[dict]:
     """Apply the learned profile after extraction; extraction itself is profile-independent."""
     scores = profile.get("last_scores", {})
     probs = profile.get("persona_topic_success", {})
+    needs = profile.get("persona_need", {})
     ranked = []
     for candidate in candidates:
         topic = candidate["topic"]
@@ -58,13 +59,16 @@ def rank_candidates(candidates: list[dict], profile: dict) -> list[dict]:
             s = float(scores.get(persona, 5.5))
             distance = max(0.0, 5.0 - s, s - 6.0)
             p = float(probs.get(persona, {}).get(topic, 0.55))
-            if s < 5:
+            if needs.get(persona) == "easier" or s < 5:
                 score += (1.0 + distance) * p
-            elif s > 6:
+            elif needs.get(persona) == "harder" or s > 6:
                 score += (1.0 + distance) * (1.0 - p)
             else:
                 score += 0.5
-        score += min(len(candidate["answer"]), 9) / 100.0
+        source = candidate.get("source", {})
+        source_quality = 0.05 if source.get("title") and source.get("url") else 0.0
+        evidence_quality = min(len(candidate.get("clue_basis", "")), 240) / 2400.0
+        score += min(len(candidate["answer"]), 9) / 100.0 + source_quality + evidence_quality
         ranked.append((score, candidate))
     ranked.sort(key=lambda pair: (-pair[0], pair[1]["answer"]))
     return [candidate for _, candidate in ranked]

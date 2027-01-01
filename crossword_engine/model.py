@@ -27,11 +27,11 @@ def complete(system: str, user: str, *, max_tokens: int = 5000) -> str:
         with urllib.request.urlopen(req, timeout=90) as response:
             payload = json.loads(response.read())
     except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
-        raise ModelError(f"Anthropic request failed: {exc}") from exc
+        raise ModelError(f"Groq request failed: {exc}") from exc
     try:
         return payload["choices"][0]["message"]["content"]
     except (KeyError, TypeError) as exc:
-        raise ModelError("Anthropic returned an unexpected response shape.") from exc
+        raise ModelError("Groq returned an unexpected response shape.") from exc
 
 
 def json_from_text(text: str):

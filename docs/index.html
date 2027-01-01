@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>News Crossword Viewer</title>
+  <style>
+    :root{font:16px/1.45 system-ui,sans-serif;color:#18232d;background:#f4f6f8}body{max-width:1100px;margin:auto;padding:28px 18px 60px}h1{margin:0}#meta{color:#596674;margin:8px 0 22px}main{display:grid;grid-template-columns:minmax(280px,460px) 1fr;gap:28px;align-items:start}#grid{display:grid;grid-template-columns:repeat(9,1fr);aspect-ratio:1;border:2px solid #14212d;background:#14212d;gap:1px}.cell{display:grid;place-items:center;background:white;font-weight:700;font-size:clamp(14px,3vw,24px)}.block{background:#17212b}.word{padding:10px 12px;margin:8px 0;background:white;border:1px solid #e0e5e9;border-radius:8px}h2{font-size:1.15rem}.answer{color:#1f744c;font-weight:700}.source{color:#65727f;font-size:.86rem}@media(max-width:760px){main{grid-template-columns:1fr}#grid{max-width:460px}}
+  </style>
+</head>
+<body>
+  <h1>News Crossword Viewer</h1><div id="meta">Loading sample puzzle…</div>
+  <main><section id="grid" aria-label="Crossword grid"></section><section id="details"></section></main>
+  <script>
+    const meta=document.querySelector('#meta'),grid=document.querySelector('#grid'),details=document.querySelector('#details');
+    function el(tag,text,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e}
+    async function start(){const response=await fetch('./sample_puzzle.json');if(!response.ok)throw Error('Could not load sample_puzzle.json');const p=await response.json();meta.textContent=`${p.puzzle_id||'Sample puzzle'} · news date ${p.news_date||'unknown'} · ${p.words.length} words`;for(const row of p.grid)for(const ch of row)grid.append(el('div',ch==='#'?'':ch,'cell'+(ch==='#'?' block':'')));for(const [heading,direction] of [['Across','across'],['Down','down']]){const section=el('section','');section.append(el('h2',heading));for(const w of p.words.filter(x=>x.direction===direction)){const card=el('article','','word');card.append(el('strong',`${w.id} · ${w.answer.length} letters`),el('div',w.clue),el('div',`Answer: ${w.answer}`,'answer'),el('div',`${w.topic||''} · ${w.source?.title||''}`,'source'));section.append(card)}details.append(section)}}start().catch(e=>meta.textContent='Viewer error: '+e.message);
+  </script>
+</body>
+</html>

@@ -97,7 +97,7 @@ def play_puzzle(puzzle: dict) -> list[dict]:
             view["target_word"] = word["id"]
             audit_player_view(view, words, solved)
             payload = complete_json(PLAYER_SYSTEM, json.dumps(view, ensure_ascii=False), max_tokens=500, attempts=2)
-            guess = str(payload.get("guess", "")).strip().upper()
+            guess = str(payload.get("guess", "") if isinstance(payload, dict) else "").strip().upper()
             if guess == word["answer"]:
                 solved.add(word["id"])
                 miss_streak = 0

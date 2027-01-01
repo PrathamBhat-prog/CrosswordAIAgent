@@ -14,6 +14,8 @@ The optional local viewer uses FastAPI and Uvicorn. Install `requirements.txt`, 
 
 For a public static viewer, configure GitHub Pages to deploy the `main` branch from `/docs`. The Pages version loads `docs/sample_puzzle.json` directly and does not require FastAPI.
 
+The public viewer has Interactive Gameplay, Agent Simulation, and Learning Analytics tabs. The sample is visibly labelled. After producing recorded training and baseline artifacts, run `python tools/build_site_manifest.py` and publish the resulting `docs/manifest.json` and `docs/data/` files. The manifest lists only files that exist; no results are synthesized for missing runs.
+
 ## Start
 
 ```powershell

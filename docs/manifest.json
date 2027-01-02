@@ -1,7 +1,27 @@
 {
-  "version": 1,
+  "version": 2,
+  "experiment": {
+    "status": "blocked",
+    "generated_at": "2027-01-02T07:40:17.856475+00:00",
+    "training_rounds": 0,
+    "held_out_dates": [],
+    "errors": [
+      "Missing improvement_log.json",
+      "Missing profile.json",
+      "Missing baseline_results.json",
+      "Expected five validated training puzzles on distinct dates; found 0",
+      "Expected exactly five recorded training rounds in improvement_log.json",
+      "Learned profile must record exactly five training rounds",
+      "Expected exactly three distinct predeclared held-out dates",
+      "Held-out results must contain one learned and one frozen row for each of three dates",
+      "Held-out comparison is missing shared-pool or frozen-profile controls",
+      "Held-out comparison does not record the fixed player and attempt-selection policy"
+    ],
+    "limitations": "Five training rounds and three held-out dates provide a small exploratory comparison, not strong evidence of generalisation."
+  },
   "puzzles": [],
   "improvement_log": null,
   "baseline_results": null,
   "profile": null
 }
+

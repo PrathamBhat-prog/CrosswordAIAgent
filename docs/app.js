@@ -267,6 +267,9 @@ function attemptCard(a, index, word) {
   card.append(ce('span', '', String(index + 1).padStart(2, '0')), ce('strong', '', a.word),
     ce('span', '', a.guess ? 'Guessed ' + a.guess : 'No guess submitted'),
     ce('span', 'pill', solved ? 'SOLVED' : 'MISSED'));
+  card.append(ce('small', 'attempt-feedback', solved
+    ? 'Accepted · its letters become visible at crossings.'
+    : 'No crossing letters revealed · the creator records the miss after the round.'));
   return card;
 }
 function renderReplay(animate) {
@@ -408,7 +411,7 @@ async function init() {
   else {
     $('#data-badge').textContent = 'No artifacts';
     $('#puzzle-meta').textContent = 'No seed data loaded · select a generated JSON file to test';
-    $('#analytics-content').append(ce('div', 'empty-card', 'No recorded analytics yet. Load a puzzle JSON with plays, or publish real run artifacts through the manifest.'));
+    renderAnalytics();
   }
 }
 $('#puzzle-upload').onchange = async (e) => {
@@ -481,4 +484,62 @@ $('#replay').onclick = () => renderReplay(true);
 document.addEventListener('keydown', handleKey);
 buildMobileKeyboard();
 init().catch(showError);
++function renderAnalytics() {
+  const root = $('#analytics-content');
+  root.replaceChildren();
+  const exp = state.manifest?.experiment || {};
+  const banner = ce('div','learning-banner');
+  banner.append(ce('div','eyebrow','OBSERVABLE CREATOR LEARNING'),
+    ce('h3','','Experience changes the creator’s estimates—not the fixed player policy.'),
+    ce('p','','The player has no persistent private memory. After each recorded round, the creator learns from persona-topic attempts, then uses updated estimates to rank future answers and choose shared clue wording.'),
+    ce('small','',(exp.generated_at ? 'Data generated ' + new Date(exp.generated_at).toLocaleString() : 'No experiment export generated') + ' · ' + (exp.status === 'complete' ? 'validated bundle' : 'results unavailable')));
+  root.append(banner);
+  const flow=ce('div','learning-loop');
+  ['Observed attempts','Outcome counts','Profile update','Next puzzle selection'].forEach((label,i)=>{const step=ce('div','loop-step');step.append(ce('span','loop-number',String(i+1).padStart(2,'0')),ce('strong','',label));flow.append(step);if(i<3)flow.append(ce('span','loop-arrow','→'));});
+  root.append(flow);
+  const personas=[['sports_fan','Sports fan','Stops after 3 consecutive misses.'],['entertainment_fan','Entertainment fan','Stops after 4 consecutive misses.'],['current_affairs_fan','Current affairs fan','Stops after 6 consecutive misses.']];
+  const cards=ce('div','persona-profile-grid');
+  personas.forEach(([id,label,info])=>{const c=ce('article','persona-profile');c.append(ce('div','eyebrow',label),ce('strong','','Initial topic estimate · 0.55'),ce('p','',info+' Initial estimate is equal across topics; later differences require observed play.'));cards.append(c);});
+  root.append(metricCard('Initial profiles · predefined assumptions',cards));
+  root.append(ce('p','method-note','Each player receives clues, answer lengths, topic labels, source headlines, and full article text only for their permitted topic. They never receive the answer key. Correctly solved crossings reveal letters to later attempts. A missed attempt does not produce a verbal explanation; the creator observes the outcome in the round log.'));
+  root.append(ce('p','method-note','The prior is 0.55. For each persona-topic with attempts: p′ = clamp(0.75 × p + 0.25 × solved/attempted, 0.10, 0.90). α = 0.25 and bounds [0.10, 0.90] are predefined hyperparameters. Persona-topic probabilities, latest scores, difficulty needs and shared clue mode are learned state. Scores below 5 request easier clues; above 6 request harder clues; 5–6 is on target. Majority need determines shared clue mode; ties retain direct wording.'));
+  const entries=Array.isArray(state.log)?state.log:[];
+  const controls=ce('div','learning-controls');
+  const addSelect=(id,label,items)=>{const l=ce('label','',label);l.htmlFor=id;const s=ce('select');s.id=id;items.forEach(([v,t])=>{const o=ce('option','',t);o.value=v;s.append(o);});controls.append(l,s);return s;};
+  const agent=addSelect('learn-agent','AGENT',personas.map(([id,label])=>[id,label]));
+  const topic=addSelect('learn-topic','TOPIC',[['sports','Sports'],['entertainment','Entertainment'],['current_affairs','Current affairs'],['other','Other']]);
+  const round=addSelect('learn-round','ROUND',entries.length?entries.map((x,i)=>[String(i),'Round '+(x.round||i+1)+' · '+(x.news_date||'')]):[['none','No training rounds']]);
+  root.append(controls);
+  const chartHost=ce('div');root.append(chartHost);
+  const episode=ce('div');root.append(metricCard('Inspect a real learning update',episode));
+  function refreshChart(){chartHost.replaceChildren();const p=agent.value,t=topic.value;const points=[{label:'Start',value:Number(entries[0]?.profile_before?.persona_topic_success?.[p]?.[t]??.55)}];entries.forEach((x,i)=>points.push({label:'R'+(x.round||i+1),value:Number(x.profile_after?.persona_topic_success?.[p]?.[t])}));chartHost.append(lineChart('Topic-specific success probability',points,0,1,.55,'Initial prior and actual profile after each training round. Dashed line marks 0.55.'));}
+  function refreshEpisode(){episode.replaceChildren();if(!entries.length){const e=ce('div','empty-card');e.append(ce('strong','','No training episodes published'),ce('span','','This view explains the implemented rule and initial assumptions. Actual updates appear only after real rounds are exported; no learning curve is fabricated.'));episode.append(e);return;}
+    const i=round.value==='none'?entries.length-1:Number(round.value),x=entries[i],p=agent.value,t=topic.value,o=x.topic_outcomes?.[p]?.[t]||{solved:0,attempted:0},before=Number(x.profile_before?.persona_topic_success?.[p]?.[t]),after=Number(x.profile_after?.persona_topic_success?.[p]?.[t]);
+    const card=ce('div','episode-copy');card.append(ce('div','eyebrow','ROUND '+(x.round||i+1)+' · '+(x.news_date||'date unavailable')),ce('h3','',personas.find(v=>v[0]===p)[1]+' · '+t.replaceAll('_',' ')),ce('p','','Observed '+o.solved+' solves from '+o.attempted+' attempts. Unattempted words after abandonment are excluded.'),ce('div','parameter-change',(Number.isFinite(before)?before.toFixed(3):'—')+' → '+(Number.isFinite(after)?after.toFixed(3):'—')),ce('small','',x.update_reason||'Bounded smoothing on observed outcomes.'));
+    if(Number.isFinite(x.scores?.[p]))card.append(ce('p','','Persona result: '+x.scores[p]+'/8 · interval loss '+Number(x.metric?.per_persona?.[p]??0).toFixed(2)));episode.append(card);}
+  agent.onchange=()=>{refreshChart();refreshEpisode();};topic.onchange=()=>{refreshChart();refreshEpisode();};round.onchange=refreshEpisode;refreshChart();refreshEpisode();
+  const training=ce('div','analytics-grid');
+  if(entries.length){const loss=entries.map((x,i)=>({label:'R'+(x.round||i+1),value:Number(x.metric?.loss)}));training.append(lineChart('Training calibration loss',loss,0,Math.max(1,...loss.map(x=>Number.isFinite(x.value)?x.value:0)),null,'Observed mean distance from target interval [5, 6]. Training rounds only.'));
+    const values=loss.map(x=>x.value).filter(Number.isFinite),st=ce('div','metric-card');st.append(ce('h3','','Training stability'),ce('div','big-number',values.length?(Math.max(...values)-Math.min(...values)).toFixed(2):'—'),ce('p','subtle',values.length+' rounds · observed loss range. Five rounds are too few to establish generalisation.'));training.append(st);
+  }else training.append(ce('div','empty-card','Training curves and calibration loss require real training artifacts.'));
+  root.append(training);
+  const held=ce('div','heldout-section');held.append(ce('div','eyebrow','HELD-OUT EVALUATION'),ce('h3','','Frozen baseline vs learned creator'));const rows=state.baseline?.rows||[];
+  if(rows.length){held.append(ce('p','','Learned minus frozen mean loss: '+Number(state.baseline.aggregate?.learned_minus_frozen).toFixed(3)+' · negative favours learned on unseen dates. Profiles are frozen during evaluation.'));
+    const table=ce('div','result-table'),head=ce('div','result-row result-head');['Date','Creator','Sports','Entertainment','Current affairs','Loss'].forEach(v=>head.append(ce('span','',v)));table.append(head);
+    rows.forEach(r=>{const row=ce('div','result-row');row.append(ce('span','',r.date),ce('span','',r.creator),ce('span','',String(r.scores?.sports_fan??'—')),ce('span','',String(r.scores?.entertainment_fan??'—')),ce('span','',String(r.scores?.current_affairs_fan??'—')),ce('span','',Number(r.loss).toFixed(3)));table.append(row);});held.append(table);
+  }else held.append(ce('p','empty-card','No held-out comparison. It requires three unseen dates, both frozen and learned creators on each date, shared candidate pools and the fixed player policy.'));
+  root.append(held);
+  if(state.profile?.persona_topic_success){const heat=ce('div','heatmap');['','Sports','Entertainment','Current affairs','Other'].forEach(v=>heat.append(ce('div','head',v)));personas.forEach(([id,label])=>{heat.append(ce('div','head',label));['sports','entertainment','current_affairs','other'].forEach(t=>{const v=Number(state.profile.persona_topic_success[id]?.[t]),cell=ce('div','',Number.isFinite(v)?v.toFixed(2):'—');cell.style.background=Number.isFinite(v)?'rgba(67,139,98,'+(.12+.65*v)+')':'#f4f5f2';heat.append(cell);});});root.append(metricCard('Final learned profile · persona-topic heatmap',heat));}
+  if(exp.errors?.length){const warn=ce('div','empty-card');warn.append(ce('strong','','Experiment bundle incomplete'),ce('span','',exp.errors.join(' · ')));root.append(warn);}
+}
+function lineChart(title,points,min,max,reference,caption){
+  const card=ce('div','metric-card line-card');card.append(ce('h3','',title));const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 640 250');svg.setAttribute('role','img');svg.setAttribute('aria-label',title+' from recorded data');
+  const px=i=>points.length<2?320:55+i*540/(points.length-1),py=v=>205-(Math.max(min,Math.min(max,v))-min)/Math.max(.0001,max-min)*165;
+  for(let i=0;i<=4;i++){const yy=205-i*41.25,l=document.createElementNS(svg.namespaceURI,'line');l.setAttribute('x1','50');l.setAttribute('x2','600');l.setAttribute('y1',String(yy));l.setAttribute('y2',String(yy));l.setAttribute('class','chart-gridline');svg.append(l);const a=document.createElementNS(svg.namespaceURI,'text');a.setAttribute('x','6');a.setAttribute('y',String(yy+4));a.setAttribute('class','chart-axis');a.textContent=(min+(max-min)*i/4).toFixed(2);svg.append(a);}
+  if(Number.isFinite(reference)&&reference>=min&&reference<=max){const r=document.createElementNS(svg.namespaceURI,'line');r.setAttribute('x1','50');r.setAttribute('x2','600');r.setAttribute('y1',String(py(reference)));r.setAttribute('y2',String(py(reference)));r.setAttribute('class','chart-reference');svg.append(r);}
+  const valid=points.map((p,i)=>({p,i})).filter(x=>Number.isFinite(x.p.value));
+  if(valid.length){const poly=document.createElementNS(svg.namespaceURI,'polyline');poly.setAttribute('points',valid.map(x=>px(x.i)+','+py(x.p.value)).join(' '));poly.setAttribute('class','chart-line');svg.append(poly);valid.forEach(x=>{const dot=document.createElementNS(svg.namespaceURI,'circle');dot.setAttribute('cx',String(px(x.i)));dot.setAttribute('cy',String(py(x.p.value)));dot.setAttribute('r','4');dot.setAttribute('class','chart-point');svg.append(dot);const label=document.createElementNS(svg.namespaceURI,'text');label.setAttribute('x',String(px(x.i)));label.setAttribute('y','229');label.setAttribute('text-anchor','middle');label.setAttribute('class','chart-axis');label.textContent=x.p.label;svg.append(label);});}
+  else{const empty=document.createElementNS(svg.namespaceURI,'text');empty.setAttribute('x','320');empty.setAttribute('y','125');empty.setAttribute('text-anchor','middle');empty.setAttribute('class','chart-empty');empty.textContent='No recorded experiment data';svg.append(empty);}
+  card.append(svg,ce('p','subtle',caption));return card;
+}
 

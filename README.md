@@ -12,9 +12,9 @@ No third-party Python packages are needed. The assignment checker is included in
 
 The optional local viewer uses FastAPI and Uvicorn. Install `requirements.txt`, then start it with `python -m uvicorn viewer:app --reload`; open `http://127.0.0.1:8000` to inspect puzzle JSON files in `artifacts/` and `tests/fixtures/`.
 
-For a public static viewer, configure GitHub Pages to deploy the `main` branch from `/docs`. The Pages version loads `docs/sample_puzzle.json` directly and does not require FastAPI.
+The public viewer is a static site. Render and GitHub Pages can publish the `docs/` directory; neither needs FastAPI to display precomputed artifacts. Render currently hosts the public frontend. The Python engine runs as a separate local experiment workflow.
 
-The public viewer has Interactive Gameplay, Agent Simulation, and Learning Analytics tabs. The sample is visibly labelled. After producing recorded training and baseline artifacts, run `python tools/build_site_manifest.py` and publish the resulting `docs/manifest.json` and `docs/data/` files. The manifest lists only files that exist; no results are synthesized for missing runs.
+The public viewer puts **How Agents Learn** first, then Interactive Gameplay and Agent Simulation. It does not seed a sample puzzle. After running five training rounds and the three-date frozen baseline comparison, run `python tools/build_site_manifest.py`. The builder validates all puzzle files, source URLs, the learned profile, the five-round update log and six held-out rows before publishing. If anything is incomplete, it writes a blocked manifest with the specific reasons and no performance claims.
 
 ## Start
 
@@ -48,6 +48,7 @@ Each input date must have enough same-day news to support eight distinct answers
 - The player receives an allowlisted view: blank cells, clues, lengths, coordinates, legitimate letters from accepted crossing answers, and only the news access allowed for its persona. Final submission JSON still contains answers because the supplied schema requires them.
 - The player has no state between puzzles. The creator updates smoothed persona-topic success probabilities from attempted words only and keeps the player policy fixed.
 - Learning is deliberately inspectable: `profile.json` stores versioned hyperparameters and current preferences, `run_state.json` enables atomic resume, and `improvement_log.json` records observed scores, target-interval loss, unattempted words, and each update.
+- The creator starts each persona-topic success estimate at 0.55 and applies bounded exponential smoothing (alpha 0.25, bounds 0.10–0.90) to attempted words only. The player policy stays fixed. Learned estimates influence subsequent candidate ranking and shared clue-mode selection; the creator does not update the player's private memory.
 
 The player is a language-model simulation, not a human study. Its knowledge can exceed what a headline or persona should imply, and model randomness can affect scores. The log therefore reports observed scores without claiming human validity.
 
@@ -58,4 +59,5 @@ Run the supplied checker against generated puzzle files:
 ```powershell
 python tools/check_puzzle.py artifacts/training/*.json
 ```
+
 

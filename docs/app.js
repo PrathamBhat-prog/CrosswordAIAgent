@@ -304,79 +304,7 @@ function metricCard(title, body) {
   card.append(ce('h3', '', title), body);
   return card;
 }
-function renderAnalytics() {
-  const root = $('#analytics-content');
-  root.replaceChildren();
-  const grid = ce('div', 'analytics-grid');
-  root.append(grid);
-  const plays = state.puzzle.plays || [];
-  if (plays.length) {
-    const bars = ce('div');
-    for (const p of plays) {
-      const row = ce('div', 'chart-row');
-      row.append(ce('span', '', names[p.persona] || p.persona));
-      const track = ce('div', 'bar-track');
-      track.append(ce('div', 'target'));
-      const bar = ce('div', 'bar');
-      bar.style.width = Math.min(8, p.words_solved) / 8 * 100 + '%';
-      track.append(bar);
-      row.append(track, ce('strong', '', p.words_solved + '/8'));
-      bars.append(row);
-    }
-    bars.append(ce('p', 'subtle', 'Shaded range marks the 5–6 target. Scores are from the selected puzzle’s recorded plays.'));
-    grid.append(metricCard('Words solved by persona', bars));
-    const box = ce('div');
-    box.append(ce('div', 'big-number', mean(plays.map((p) => distance(p.words_solved))).toFixed(2)),
-      ce('p', 'subtle', 'Mean distance from target interval [5, 6] for this puzzle.'));
-    grid.append(metricCard('Calibration loss', box));
-  } else grid.append(ce('div', 'empty-card', 'No play records in this puzzle.'));
-  if (state.baseline?.rows?.length) {
-    const box = ce('div');
-    const a = state.baseline.aggregate || {};
-    box.append(ce('div', 'big-number', Number(a.learned_minus_frozen).toFixed(2)),
-      ce('p', 'subtle', 'Learned minus frozen mean loss; negative favors the learned creator.'));
-    for (const row of state.baseline.rows) box.append(ce('div', 'chart-row', row.date + ' · ' + row.creator + ': loss ' + Number(row.loss).toFixed(2)));
-    grid.append(metricCard('Held-out comparison', box));
-  } else {
-    const box = ce('div', 'empty-card');
-    box.append(ce('strong', '', 'No held-out baseline results yet'),
-      ce('span', '', 'Run the frozen baseline evaluation and publish its JSON to compare learned and frozen creators.'));
-    grid.append(box);
-  }
-  const probs = state.profile?.persona_topic_success;
-  if (probs) {
-    const wrap = ce('div', 'heatmap');
-    for (const x of ['', 'Sports', 'Entertainment', 'Current affairs', 'Other']) wrap.append(ce('div', 'head', x));
-    for (const [persona, values] of Object.entries(probs)) {
-      wrap.append(ce('div', 'head', names[persona] || persona));
-      for (const topic of ['sports', 'entertainment', 'current_affairs', 'other']) {
-        const v = Number(values[topic]);
-        const cell = ce('div', '', Number.isFinite(v) ? v.toFixed(2) : '—');
-        cell.style.background = Number.isFinite(v) ? 'rgba(67,139,98,' + (.12 + .65 * v) + ')' : '#f4f5f2';
-        wrap.append(cell);
-      }
-    }
-    grid.append(metricCard('Persona–topic success profile', wrap));
-  } else {
-    const box = ce('div', 'empty-card');
-    box.append(ce('strong', '', 'No learned profile published'),
-      ce('span', '', 'The heatmap appears when the persistent training profile is included in the manifest.'));
-    grid.append(box);
-  }
-  if (state.log?.length) {
-    const box = ce('div');
-    for (const x of state.log) {
-      const m = x.metric?.loss;
-      box.append(ce('div', 'chart-row', 'Round ' + (x.round || '?') + ' · ' + (x.news_date || '?') + ' · loss ' + (Number.isFinite(m) ? m.toFixed(2) : '—')));
-    }
-    grid.append(metricCard('Training rounds', box));
-  } else {
-    const box = ce('div', 'empty-card');
-    box.append(ce('strong', '', 'No training log published'),
-      ce('span', '', 'No experimental improvement is claimed until training artifacts are published.'));
-    grid.append(metricCard('Training rounds', box));
-  }
-}
+function renderAnalytics(){ return renderLearning(); }
 async function loadPuzzle() {
   state.replayToken++;
   state.entry = state.manifest.puzzles.find((p) => p.id === $('#puzzle-select').value);
@@ -484,7 +412,7 @@ $('#replay').onclick = () => renderReplay(true);
 document.addEventListener('keydown', handleKey);
 buildMobileKeyboard();
 init().catch(showError);
-+function renderAnalytics() {
+function renderLearning() {
   const root = $('#analytics-content');
   root.replaceChildren();
   const exp = state.manifest?.experiment || {};
